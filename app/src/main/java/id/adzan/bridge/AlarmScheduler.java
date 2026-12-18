@@ -22,10 +22,11 @@ final class AlarmScheduler {
         int count=0;long now=System.currentTimeMillis();
         for(int i=0;i<5;i++){
             if(!ready||!Prefs.enabled(c,i)){cancel(c,i);continue;}
-            PrayerTimes.Slot slot=PrayerTimes.next(now,Prefs.city(c),Prefs.correction(c),i);
+            boolean muh=Prefs.muhammadiyah(c);
+            PrayerTimes.Slot slot=PrayerTimes.next(now,Prefs.city(c),Prefs.correction(c),i,muh);
             // If this local date was already delivered, don't replay it after manual time correction.
             if(Prefs.get(c).getString("fired_"+i,"").equals(slot.day().toString()))
-                slot=PrayerTimes.schedule(slot.day().plusDays(1),Prefs.city(c),Prefs.correction(c))[i];
+                slot=PrayerTimes.schedule(slot.day().plusDays(1),Prefs.city(c),Prefs.correction(c),muh)[i];
             try{
                 manager(c).setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,slot.epoch(),
                     operation(c,i,slot.epoch(),Prefs.revision(c),PendingIntent.FLAG_UPDATE_CURRENT));count++;

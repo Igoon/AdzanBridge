@@ -26,6 +26,9 @@ public final class PrayerTimes {
         return Math.acos(v)/DEG*4;
     }
     public static Slot[] schedule(LocalDate day,City city,int correction){
+        return schedule(day,city,correction,false);
+    }
+    public static Slot[] schedule(LocalDate day,City city,int correction,boolean muhammadiyah){
         if(Math.abs(correction)>15)throw new IllegalArgumentException("Koreksi ±15 menit");
         long mid=day.atStartOfDay().toInstant(city.zone()).toEpochMilli();
         double T=((mid+43200000L)/86400000.0+2440587.5-2451545)/36525;
@@ -41,7 +44,7 @@ public final class PrayerTimes {
         double eq=4/DEG*(y*Math.sin(2*lr)-2*e*Math.sin(M)+4*e*y*Math.sin(M)*Math.cos(2*lr)-.5*y*y*Math.sin(4*lr)-1.25*e*e*Math.sin(2*M));
         double noon=720-4*city.lon()-eq+city.tz()*60,lat=city.lat()*DEG;
         double asr=Math.atan(1/(1+Math.tan(Math.abs(lat-decl))))/DEG;
-        double[] raw={noon-offset(-20,lat,decl),noon,noon+offset(asr,lat,decl),noon+offset(-.833,lat,decl),noon+offset(-18,lat,decl)};
+        double[] raw={noon-offset(muhammadiyah ? -18 : -20,lat,decl),noon,noon+offset(asr,lat,decl),noon+offset(-.833,lat,decl),noon+offset(-18,lat,decl)};
         Slot[] slots=new Slot[5];
         for(int i=0;i<5;i++){
             int minute=(int)Math.ceil(raw[i])+2+correction;
@@ -52,9 +55,12 @@ public final class PrayerTimes {
     }
     public static LocalDate localDate(long now,City city){return Instant.ofEpochMilli(now).atOffset(city.zone()).toLocalDate();}
     public static Slot next(long now,City city,int correction,int index){
+        return next(now,city,correction,index,false);
+    }
+    public static Slot next(long now,City city,int correction,int index,boolean muhammadiyah){
         LocalDate date=localDate(now,city);
-        Slot s=schedule(date,city,correction)[index];
-        return s.epoch()>now?s:schedule(date.plusDays(1),city,correction)[index];
+        Slot s=schedule(date,city,correction,muhammadiyah)[index];
+        return s.epoch()>now?s:schedule(date.plusDays(1),city,correction,muhammadiyah)[index];
     }
     public static int safeCity(int i){return Math.max(0,Math.min(CITIES.length-1,i));}
     public static int safeCorrection(int i){return Math.max(-15,Math.min(15,i));}

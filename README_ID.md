@@ -7,7 +7,7 @@ SOURCE PROJECT + BUILD WORKFLOW, **BUKAN APK**. Android SDK, Android Build Tools
 Java calculation engine berhasil dikompilasi dan diuji 7.833 pemeriksaan parity dengan ADZAN watch v0.3.0; semua 7 file Java lolos parsing sintaks. Static permission check lulus. Ini tidak menjamin Android typecheck, lint atau perangkat lulus.
 
 ## Fitur
-- Jadwal salat 5 waktu offline, default Purbalingga; 9 kota Indonesia (WIB/WITA/WIT), koreksi ±15 menit. Sama dengan algoritma ADZAN watch v0.3.0.
+- Jadwal salat 5 waktu offline, default Purbalingga; 9 kota Indonesia (WIB/WITA/WIT), koreksi ±15 menit. Sama dengan algoritma ADZAN watch v0.3.0. Opsi Kriteria Muhammadiyah memakai sudut Subuh −18° (default nonaktif, tetap −20°).
 - Pengingat otomatis (default OFF sampai diaktifkan), bisa pilih masing-masing salat. Menjadwalkan satu exact alarm untuk waktu berikutnya tiap salat yang aktif; setelah alarm diterima jadwal disiapkan lagi untuk hari berikutnya. Receiver reschedule setelah reboot, perubahan waktu/timezone, update aplikasi dan persetujuan izin alarm.
 - Dedup persisten berdasarkan nama salat/tanggal lokal; alarm yang lebih dari 5 menit terlambat dilewati. Test 15 detik dilewati jika lebih dari 120 detik terlambat. Battery optimization, force-stop, reboot sebelum unlock dan izin OEM dapat mempengaruhi eksekusi; perlu uji nyata.
 - Uji notifikasi langsung, uji alarm 15 detik, batalkan uji.

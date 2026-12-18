@@ -17,7 +17,7 @@ public class PrayerReceiver extends BroadcastReceiver {
                 &&expected>0&&now>=expected-1000&&now-expected<=300000){
                 PrayerTimes.City city=Prefs.city(context);
                 LocalDate day=PrayerTimes.localDate(expected,city);
-                PrayerTimes.Slot slot=PrayerTimes.schedule(day,city,Prefs.correction(context))[i];
+                PrayerTimes.Slot slot=PrayerTimes.schedule(day,city,Prefs.correction(context),Prefs.muhammadiyah(context))[i];
                 String key="fired_"+i;
                 if(slot.epoch()==expected&&!Prefs.get(context).getString(key,"").equals(day.toString())){
                     if(BridgeNotifications.post(context,"ADZAN • "+slot.name(),

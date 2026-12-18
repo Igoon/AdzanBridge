@@ -378,6 +378,14 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams rlp = params(-1, -2, 0);
         rlp.topMargin = dp(12);
         card.addView(row, rlp);
+
+        Switch muhammadiyah = toggle(Prefs.muhammadiyah(this));
+        muhammadiyah.setOnCheckedChangeListener((v, checked) -> {
+            if (binding) return;
+            Prefs.get(this).edit().putBoolean("muhammadiyah", checked).commit();
+            changed();
+        });
+        addSwitchRow(card, "Kriteria Muhammadiyah", "Sudut Subuh −18° — lebih lambat ±8 menit dari kriteria Kemenag (−20°)", muhammadiyah);
     }
 
     private void buildReminderCard() {
@@ -577,17 +585,18 @@ public class MainActivity extends Activity {
     private void refreshSchedule() {
         PrayerTimes.City city = Prefs.city(this);
         int correction = Prefs.correction(this);
+        boolean muhammadiyah = Prefs.muhammadiyah(this);
         long now = System.currentTimeMillis();
         LocalDate today = PrayerTimes.localDate(now, city);
         cityLabel.setText(city.name() + " · " + zoneLabel(city));
         correctionValue.setText((correction > 0 ? "+" : "") + correction + " menit");
         try {
-            PrayerTimes.Slot[] slots = PrayerTimes.schedule(today, city, correction);
+            PrayerTimes.Slot[] slots = PrayerTimes.schedule(today, city, correction, muhammadiyah);
             PrayerTimes.Slot next = null;
             for (PrayerTimes.Slot s : slots) {
                 if (s.epoch() > now && (next == null || s.epoch() < next.epoch())) next = s;
             }
-            if (next == null) next = PrayerTimes.schedule(today.plusDays(1), city, correction)[0];
+            if (next == null) next = PrayerTimes.schedule(today.plusDays(1), city, correction, muhammadiyah)[0];
             upcoming = next;
             shownDay = today;
             boolean isTomorrow = !next.day().equals(today);
