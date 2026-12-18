@@ -18,7 +18,10 @@ jobs:
         with:
           gradle-version: '8.9'
       - name: Install Android SDK
-        run: sdkmanager "platforms;android-35" "build-tools;34.0.0"
+        run: |
+          SDKMANAGER="$(command -v sdkmanager || find "$ANDROID_HOME" -path '*/cmdline-tools/*/bin/sdkmanager' -print -quit)"
+          yes | "$SDKMANAGER" --licenses > /dev/null
+          "$SDKMANAGER" "platforms;android-35" "build-tools;34.0.0"
       - name: Compile and lint
         run: gradle --no-daemon :app:assembleDebug :app:lintDebug
       - name: Verify APK signature
