@@ -23,7 +23,17 @@ jobs:
           yes | "$SDKMANAGER" --licenses > /dev/null
           "$SDKMANAGER" "platforms;android-35" "build-tools;34.0.0"
       - name: Compile and lint
-        run: gradle --no-daemon :app:assembleDebug :app:lintDebug
+        run: |
+          set -o pipefail
+          gradle --no-daemon --console=plain :app:assembleDebug :app:lintDebug 2>&1 | tee gradle-build.log
+      - name: Report build errors
+        if: failure()
+        run: |
+          if [ -f gradle-build.log ]; then
+            grep -nE "error:|FAILURE|What went wrong|Execution failed|^> |FAILED|Caused by|warning:" gradle-build.log | head -n 30 | sed 's/%/%25/g; s/\r//g' | while IFS= read -r line; do
+              echo "::error::${line}"
+            done
+          fi
       - name: Verify APK signature
         run: '"$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose app/build/outputs/apk/debug/app-debug.apk'
       - name: Upload debug APK
