@@ -4,7 +4,7 @@ root=Path(__file__).resolve().parents[1]
 manifest=ET.parse(root/'app/src/main/AndroidManifest.xml').getroot()
 ns='{http://schemas.android.com/apk/res/android}'
 perms={e.get(ns+'name') for e in manifest.findall('uses-permission')}
-assert perms=={'android.permission.POST_NOTIFICATIONS','android.permission.SCHEDULE_EXACT_ALARM','android.permission.RECEIVE_BOOT_COMPLETED','android.permission.VIBRATE'}
+assert perms=={'android.permission.INTERNET','android.permission.POST_NOTIFICATIONS','android.permission.SCHEDULE_EXACT_ALARM','android.permission.RECEIVE_BOOT_COMPLETED','android.permission.VIBRATE'}
 app=manifest.find('application')
 assert app.get(ns+'allowBackup')=='false'
 assert all(r.get(ns+'exported')=='false' for r in app.findall('receiver'))

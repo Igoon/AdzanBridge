@@ -23,10 +23,16 @@ final class AlarmScheduler {
         for(int i=0;i<5;i++){
             if(!ready||!Prefs.enabled(c,i)){cancel(c,i);continue;}
             boolean muh=Prefs.muhammadiyah(c);
-            PrayerTimes.Slot slot=PrayerTimes.next(now,Prefs.city(c),Prefs.correction(c),i,muh);
+            PrayerTimes.City city=Prefs.city(c);
+            int correction=Prefs.correction(c);
+            PrayerTimes.Slot slot=OnlineSync.next(c,now,city,correction,i,muh);
+            if(slot==null)slot=PrayerTimes.next(now,city,correction,i,muh);
             // If this local date was already delivered, don't replay it after manual time correction.
-            if(Prefs.get(c).getString("fired_"+i,"").equals(slot.day().toString()))
-                slot=PrayerTimes.schedule(slot.day().plusDays(1),Prefs.city(c),Prefs.correction(c),muh)[i];
+            if(Prefs.get(c).getString("fired_"+i,"").equals(slot.day().toString())){
+                PrayerTimes.Slot[] nextDay=OnlineSync.schedule(c,slot.day().plusDays(1),city,correction,muh);
+                if(nextDay==null)nextDay=PrayerTimes.schedule(slot.day().plusDays(1),city,correction,muh);
+                slot=nextDay[i];
+            }
             try{
                 manager(c).setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,slot.epoch(),
                     operation(c,i,slot.epoch(),Prefs.revision(c),PendingIntent.FLAG_UPDATE_CURRENT));count++;

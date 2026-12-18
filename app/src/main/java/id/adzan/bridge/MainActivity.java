@@ -41,7 +41,9 @@ public class MainActivity extends Activity {
     private boolean binding = true;
     private LinearLayout root;
     private TextView nextName, nextTime, nextCountdown, nextDay, cityLabel, correctionValue;
-    private TextView statusNotif, statusAlarm, statusReminder, last;
+    private TextView statusNotif, statusAlarm, statusReminder, statusSource, last;
+    private Button syncButton;
+    private boolean syncing;
     private final LinearLayout[] rowBoxes = new LinearLayout[5];
     private final TextView[] rowTimes = new TextView[5];
     private final TextView[] rowTags = new TextView[5];
@@ -259,9 +261,11 @@ public class MainActivity extends Activity {
         statusNotif = pill();
         statusAlarm = pill();
         statusReminder = pill();
+        statusSource = pill();
         addStatusRow(card, "Notifikasi", statusNotif);
         addStatusRow(card, "Alarm tepat waktu", statusAlarm);
         addStatusRow(card, "Pengingat", statusReminder);
+        addStatusRow(card, "Sumber jadwal", statusSource);
         last = text("", 12, MUTED, REGULAR);
         LinearLayout.LayoutParams lp = params(-1, -2, 0);
         lp.topMargin = dp(8);
@@ -321,7 +325,10 @@ public class MainActivity extends Activity {
         new AlertDialog.Builder(this)
                 .setTitle("Pilih kota")
                 .setSingleChoiceItems(labels, selected, (dialog, which) -> {
-                    if (which != Prefs.get(this).getInt("city", 0)) save(which, Prefs.correction(this));
+                    if (which != Prefs.get(this).getInt("city", 0)) {
+                        save(which, Prefs.correction(this));
+                        if (Prefs.online(this)) syncOnline(true);
+                    }
                     dialog.dismiss();
                 })
                 .setNegativeButton("Batal", null)
@@ -384,8 +391,26 @@ public class MainActivity extends Activity {
             if (binding) return;
             Prefs.get(this).edit().putBoolean("muhammadiyah", checked).commit();
             changed();
+            if (!checked && Prefs.online(this)) syncOnline(true);
         });
         addSwitchRow(card, "Kriteria Muhammadiyah", "Sudut Subuh −18° — lebih lambat ±8 menit dari kriteria Kemenag (−20°)", muhammadiyah);
+
+        Switch online = toggle(Prefs.online(this));
+        online.setOnCheckedChangeListener((v, checked) -> {
+            if (binding) return;
+            Prefs.get(this).edit().putBoolean("online", checked).commit();
+            changed();
+            if (checked) {
+                if (Prefs.muhammadiyah(this)) message("Kriteria Muhammadiyah memakai hisab lokal; jadwal online Kemenag tidak dipakai.");
+                else syncOnline(false);
+            }
+        });
+        addSwitchRow(card, "Sinkronisasi online (Kemenag)", "Ambil jadwal dari api.myquran.com saat aplikasi dibuka; fallback ke hisab offline", online);
+        syncButton = button("Sinkronkan sekarang", STYLE_GHOST);
+        syncButton.setOnClickListener(v -> syncOnline(false));
+        LinearLayout.LayoutParams slp = params(-1, -2, 0);
+        slp.topMargin = dp(4);
+        card.addView(syncButton, slp);
     }
 
     private void buildReminderCard() {
@@ -547,7 +572,7 @@ public class MainActivity extends Activity {
         buildReminderCard();
         buildSettingsCard();
         buildTestCard();
-        TextView footer = text("v1.0.0 · Tanpa internet · Tanpa akses notifikasi bank", 11, MUTED, REGULAR);
+        TextView footer = text("v1.0.0 · Offline-first · Tanpa akses notifikasi bank", 11, MUTED, REGULAR);
         footer.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams flp = params(-1, -2, 0);
         flp.topMargin = dp(4);
@@ -560,6 +585,44 @@ public class MainActivity extends Activity {
     private void message(String message) {
         Toast.makeText(this, message, Toast.LENGTH_LONG).show();
         renderStatus();
+    }
+
+    private void syncOnline(boolean silent) {
+        if (!Prefs.online(this)) {
+            if (!silent) message("Aktifkan sinkronisasi online terlebih dahulu.");
+            return;
+        }
+        if (Prefs.muhammadiyah(this)) {
+            if (!silent) message("Nonaktifkan Kriteria Muhammadiyah untuk memakai data online Kemenag.");
+            return;
+        }
+        if (syncing) return;
+        syncing = true;
+        if (syncButton != null) {
+            syncButton.setEnabled(false);
+            syncButton.setText("Menyinkronkan…");
+        }
+        final int cityIndex = PrayerTimes.safeCity(Prefs.get(this).getInt("city", 0));
+        final Context appContext = getApplicationContext();
+        new Thread(() -> {
+            boolean ok = OnlineSync.sync(appContext, cityIndex);
+            runOnUiThread(() -> {
+                syncing = false;
+                if (isFinishing() || isDestroyed()) return;
+                if (syncButton != null) {
+                    syncButton.setEnabled(true);
+                    syncButton.setText("Sinkronkan sekarang");
+                }
+                if (ok && PrayerTimes.safeCity(Prefs.get(this).getInt("city", 0)) != cityIndex) {
+                    syncOnline(silent);
+                    return;
+                }
+                if (ok) AlarmScheduler.reschedule(this);
+                refreshSchedule();
+                renderStatus();
+                if (!silent) message(ok ? "Jadwal online diperbarui." : "Gagal sinkron; memakai hisab offline.");
+            });
+        }, "adzan-online-sync").start();
     }
 
     private void save(int city, int correction) {
@@ -591,12 +654,17 @@ public class MainActivity extends Activity {
         cityLabel.setText(city.name() + " · " + zoneLabel(city));
         correctionValue.setText((correction > 0 ? "+" : "") + correction + " menit");
         try {
-            PrayerTimes.Slot[] slots = PrayerTimes.schedule(today, city, correction, muhammadiyah);
+            PrayerTimes.Slot[] slots = OnlineSync.schedule(this, today, city, correction, muhammadiyah);
+            if (slots == null) slots = PrayerTimes.schedule(today, city, correction, muhammadiyah);
             PrayerTimes.Slot next = null;
             for (PrayerTimes.Slot s : slots) {
                 if (s.epoch() > now && (next == null || s.epoch() < next.epoch())) next = s;
             }
-            if (next == null) next = PrayerTimes.schedule(today.plusDays(1), city, correction, muhammadiyah)[0];
+            if (next == null) {
+                PrayerTimes.Slot[] tomorrow = OnlineSync.schedule(this, today.plusDays(1), city, correction, muhammadiyah);
+                if (tomorrow == null) tomorrow = PrayerTimes.schedule(today.plusDays(1), city, correction, muhammadiyah);
+                next = tomorrow[0];
+            }
             upcoming = next;
             shownDay = today;
             boolean isTomorrow = !next.day().equals(today);
@@ -647,6 +715,12 @@ public class MainActivity extends Activity {
         if (!running) setPill(statusReminder, "Nonaktif", MUTED);
         else if (notification && exact) setPill(statusReminder, "Aktif · " + count + "/5", SUCCESS);
         else setPill(statusReminder, "Tertunda", WARN);
+        PrayerTimes.City city = Prefs.city(this);
+        boolean muh = Prefs.muhammadiyah(this);
+        boolean onlineActive = OnlineSync.schedule(this, PrayerTimes.localDate(System.currentTimeMillis(), city), city, Prefs.correction(this), muh) != null;
+        if (muh) setPill(statusSource, "Hisab −18°", MUTED);
+        else if (onlineActive) setPill(statusSource, "Online · Kemenag", SUCCESS);
+        else setPill(statusSource, "Hisab offline", MUTED);
         long stamp = Prefs.get(this).getLong("last_delivered", 0);
         last.setText(stamp > 0 ? "Terakhir diminta: " + DateFormat.getDateTimeInstance().format(new Date(stamp)) : "Belum ada pengingat salat tercatat.");
         for (int i = 0; i < 5; i++) styleChip(prayerChips[i], Prefs.enabled(this, i));
@@ -657,6 +731,8 @@ public class MainActivity extends Activity {
         AlarmScheduler.reschedule(this);
         refreshSchedule();
         renderStatus();
+        int cityIndex = PrayerTimes.safeCity(Prefs.get(this).getInt("city", 0));
+        if (OnlineSync.needsSync(this, cityIndex, Prefs.muhammadiyah(this))) syncOnline(true);
         handler.removeCallbacks(ticker);
         handler.post(ticker);
     }

@@ -2,6 +2,7 @@
   "pass": true,
   "checks": "manifest permission allowlist, nonexported receivers, reboot/time-change actions, source patterns, resources and build script",
   "permissions": [
+    "android.permission.INTERNET",
     "android.permission.POST_NOTIFICATIONS",
     "android.permission.RECEIVE_BOOT_COMPLETED",
     "android.permission.SCHEDULE_EXACT_ALARM",
