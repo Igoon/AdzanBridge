@@ -16,12 +16,12 @@ jobs:
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v6
         with:
-          gradle-version: '8.9'
+          gradle-version: '9.9.4'
       - name: Install Android SDK
         run: |
           SDKMANAGER="$(command -v sdkmanager || find "$ANDROID_HOME" -path '*/cmdline-tools/*/bin/sdkmanager' -print -quit)"
           yes | "$SDKMANAGER" --licenses > /dev/null
-          "$SDKMANAGER" "platforms;android-35" "build-tools;34.0.0"
+          "$SDKMANAGER" "platforms;android-35" "build-tools;36.0.0"
       - name: Compile and lint
         run: |
           set -o pipefail
@@ -35,7 +35,7 @@ jobs:
             done
           fi
       - name: Verify APK signature
-        run: '"$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose app/build/outputs/apk/debug/app-debug.apk'
+        run: '"$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose app/build/outputs/apk/debug/app-debug.apk'
       - name: Upload debug APK
         uses: actions/upload-artifact@v7
         with:
