@@ -1,0 +1,12 @@
+{
+  "version": "1.0.0",
+  "android_build": "NOT_RUN_SDK_GRADLE_UNAVAILABLE",
+  "apk": "NOT_CREATED",
+  "github_workflow": "PROVIDED_NOT_RUN",
+  "java_core_compiled": true,
+  "prayer_checks": 7833,
+  "java_syntax_files": 7,
+  "static_manifest": "PASS",
+  "device_test": "PENDING",
+  "audio_identical_to_watch": true
+}

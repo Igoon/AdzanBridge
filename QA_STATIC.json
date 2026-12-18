@@ -1,0 +1,12 @@
+{
+  "pass": true,
+  "checks": "manifest permission allowlist, nonexported receivers, reboot/time-change actions, source patterns, resources and build script",
+  "permissions": [
+    "android.permission.POST_NOTIFICATIONS",
+    "android.permission.RECEIVE_BOOT_COMPLETED",
+    "android.permission.SCHEDULE_EXACT_ALARM",
+    "android.permission.VIBRATE"
+  ],
+  "audio_sha256": "2e1e2820c9cc57f22d51c5fe3d20ce73b6ea30ef467c5bd30f33a876ed41d5ef",
+  "scope": "static checks; no Android SDK or device test"
+}
