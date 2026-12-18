@@ -30,7 +30,7 @@ jobs:
         if: failure()
         run: |
           if [ -f gradle-build.log ]; then
-            grep -nE "error:|FAILURE|What went wrong|Execution failed|^> |FAILED|Caused by|warning:" gradle-build.log | head -n 30 | sed 's/%/%25/g; s/\r//g' | while IFS= read -r line; do
+            grep -nE -A 8 "FAILURE: Build failed|What went wrong|error:|FAILED|Caused by" gradle-build.log | head -n 12 | sed 's/%/%25/g; s/\r//g' | while IFS= read -r line; do
               echo "::error::${line}"
             done
           fi
